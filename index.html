@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>A Bigger Circle — Social Engagement Hub</title>
+<style>
+  :root{
+    --li-blue:#0a66c2; --li-blue-dark:#004182; --li-blue-soft:#eef3fb;
+    --bg:#f4f5f7; --panel:#ffffff; --line:#e2e5ea; --ink:#1d2226; --muted:#5e6b7a;
+    --green:#057642; --green-soft:#e6f4ec; --amber:#9a6700; --amber-soft:#fdf3d6;
+    --red:#b42318; --red-soft:#fdecea; --violet:#5b3fb5; --violet-soft:#eee9fb;
+    --shadow:0 1px 2px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.05);
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+  button{font-family:inherit;cursor:pointer}
+  a{color:var(--li-blue);text-decoration:none}
+  .hidden{display:none !important}
+
+  /* ---------- Login / OAuth ---------- */
+  #login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0a66c2,#004182);z-index:50}
+  .login-card{background:#fff;width:420px;max-width:92vw;border-radius:14px;padding:34px 34px 30px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center}
+  .logo{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:var(--ink)}
+  .logo .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#0a66c2,#3a8dff);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800}
+  .login-card p{color:var(--muted);margin:14px 0 22px}
+  .li-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:none;border-radius:24px;background:var(--li-blue);color:#fff;font-weight:700;padding:12px;font-size:15px}
+  .li-btn:hover{background:var(--li-blue-dark)}
+  .li-btn.ghost{background:#fff;color:var(--li-blue);border:1px solid var(--li-blue)}
+  .li-btn.ghost:hover{background:var(--li-blue-soft)}
+  .in-badge{width:20px;height:20px;background:#fff;color:var(--li-blue);border-radius:3px;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px}
+  .in-badge.li{background:var(--li-blue);color:#fff}
+  .login-field{text-align:left;margin-bottom:12px}
+  .login-field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px}
+  .login-field input{width:100%;border:1px solid var(--line);border-radius:8px;padding:11px 12px;font-size:14px;font-family:inherit}
+  .login-field input:focus{outline:none;border-color:var(--li-blue);box-shadow:0 0 0 3px var(--li-blue-soft)}
+  .login-err{color:var(--red);font-size:12.5px;font-weight:600;margin:0 0 10px;text-align:left}
+  .or-divider{display:flex;align-items:center;gap:10px;color:#9aa6b2;font-size:12px;margin:16px 0}
+  .or-divider::before,.or-divider::after{content:"";flex:1;height:1px;background:var(--line)}
+  .scopes{text-align:left;background:var(--li-blue-soft);border:1px solid #d6e4f7;border-radius:10px;padding:12px 14px;margin:20px 0 4px;font-size:12.5px}
+  .scopes b{display:block;margin-bottom:6px;color:var(--li-blue-dark)}
+  .scopes code{display:block;color:#2c3d52;padding:2px 0}
+  .fineprint{font-size:11px;color:#8b97a4;margin-top:16px}
+
+  /* OAuth consent modal */
+  .modal-back{position:fixed;inset:0;background:rgba(15,25,40,.55);display:flex;align-items:center;justify-content:center;z-index:60}
+  .consent{background:#fff;width:440px;max-width:92vw;border-radius:12px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+  .consent .top{background:var(--li-blue);color:#fff;padding:16px 20px;display:flex;align-items:center;gap:10px;font-weight:700}
+  .consent .body{padding:20px}
+  .consent .perm{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .consent .perm .tick{color:var(--green);font-weight:800}
+  .consent .body small{color:var(--muted)}
+  .consent .foot{display:flex;gap:10px;padding:16px 20px;border-top:1px solid var(--line)}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:22px;padding:9px 18px;font-weight:600;color:var(--ink)}
+  .btn.primary{background:var(--li-blue);color:#fff;border-color:var(--li-blue)}
+  .btn.primary:hover{background:var(--li-blue-dark)}
+  .btn.full{flex:1;text-align:center}
+
+  /* ---------- App shell ---------- */
+  #app{display:grid;grid-template-columns:230px 1fr;height:100%}
+  .side{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px}
+  .side .logo{font-size:17px;padding:6px 8px 16px}
+  .nav button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:none;background:none;color:var(--muted);padding:10px 12px;border-radius:8px;font-size:14px;font-weight:600;margin-bottom:2px}
+  .nav button .ic{width:20px;text-align:center}
+  .nav button:hover{background:var(--bg)}
+  .nav button.active{background:var(--li-blue-soft);color:var(--li-blue-dark)}
+  .nav .label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#9aa6b2;padding:14px 12px 6px;font-weight:700}
+  .side .spacer{flex:1}
+  .side .acct{display:flex;align-items:center;gap:10px;padding:10px 8px;border-top:1px solid var(--line);font-size:13px}
+  .avatar{width:32px;height:32px;border-radius:50%;background:var(--violet-soft);color:var(--violet);display:flex;align-items:center;justify-content:center;font-weight:700}
+
+  .main{overflow:auto}
+  .topbar{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:12px 26px}
+  .topbar h1{font-size:18px;margin:0;font-weight:700}
+  .topbar .sub{color:var(--muted);font-size:12.5px}
+  .topbar .right{margin-left:auto;display:flex;align-items:center;gap:12px}
+  .page-pick{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:22px;padding:5px 12px 5px 6px;background:#fff;font-weight:600;font-size:13px}
+  .page-pick img,.page-pick .pp{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px}
+  .page-pick select{border:none;background:none;font-weight:600;font-size:13px;color:var(--ink);outline:none}
+  .live{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--green);font-weight:600}
+  .live .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(5,118,66,.5);animation:pulse 1.8s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(5,118,66,.45)}70%{box-shadow:0 0 0 7px rgba(5,118,66,0)}100%{box-shadow:0 0 0 0 rgba(5,118,66,0)}}
+
+  .content{padding:22px 26px 60px}
+
+  /* API source ribbon */
+  .api-src{display:flex;align-items:center;gap:10px;background:#0d1b2a;color:#cfe3ff;border-radius:8px;padding:8px 13px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;margin-bottom:18px;overflow-x:auto}
+  .api-src .verb{background:#1f6feb;color:#fff;padding:2px 8px;border-radius:5px;font-weight:700}
+  .api-src .tag{margin-left:auto;color:#7fe0a8;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .api-src .tag .dot{width:7px;height:7px;border-radius:50%;background:#7fe0a8}
+
+  /* cards / grid */
+  .grid{display:grid;gap:16px}
+  .kpis{grid-template-columns:repeat(5,1fr)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .kpi{padding:16px}
+  .kpi .k{font-size:12px;color:var(--muted);font-weight:600}
+  .kpi .v{font-size:26px;font-weight:800;margin:4px 0 2px;letter-spacing:-.5px}
+  .kpi .d{font-size:12px;font-weight:700}
+  .kpi .d.up{color:var(--green)} .kpi .d.down{color:var(--red)}
+  .two{grid-template-columns:1.6fr 1fr}
+  .card h3{margin:0;padding:15px 18px;border-bottom:1px solid var(--line);font-size:14.5px;display:flex;align-items:center;gap:8px}
+  .card h3 .muted{color:var(--muted);font-weight:500;font-size:12.5px;margin-left:auto}
+  .card .pad{padding:16px 18px}
+
+  /* tables */
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:11px 18px;font-size:13px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
+  tbody tr:hover{background:#fafbfc}
+  td .post-t{font-weight:600;max-width:340px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+
+  /* pills */
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:20px}
+  .pill.pos{background:var(--green-soft);color:var(--green)}
+  .pill.neg{background:var(--red-soft);color:var(--red)}
+  .pill.q{background:var(--amber-soft);color:var(--amber)}
+  .pill.neu{background:#eef1f4;color:#566}
+  .pill.lead{background:var(--violet-soft);color:var(--violet)}
+
+  /* inbox */
+  .inbox{display:grid;grid-template-columns:1fr 380px;gap:16px;align-items:start}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 13px;font-size:12.5px;font-weight:600;color:var(--muted)}
+  .chip.on{background:var(--li-blue);color:#fff;border-color:var(--li-blue)}
+  .item{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+  .item:hover{background:#fafbfc}
+  .item.sel{background:var(--li-blue-soft)}
+  .item .av{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+  .item .who{font-weight:700}
+  .item .meta{color:var(--muted);font-size:12px}
+  .item .txt{margin:5px 0 7px}
+  .item .row2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .item .react{color:var(--muted);font-size:12px;display:flex;gap:12px}
+
+  .detail{position:sticky;top:84px}
+  .detail .who{display:flex;gap:11px;align-items:center;margin-bottom:6px}
+  .detail .big{font-size:15px;font-weight:700}
+  .detail .onpost{background:var(--bg);border-radius:8px;padding:11px 13px;font-size:12.5px;color:var(--muted);margin:12px 0}
+  .detail .onpost b{color:var(--ink)}
+  .detail textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font-family:inherit;font-size:13px;resize:vertical;min-height:74px;margin-top:6px}
+  .detail .acts{display:flex;gap:8px;margin-top:10px}
+  .ai-sug{background:var(--violet-soft);border:1px solid #ddd2f5;border-radius:8px;padding:11px 13px;font-size:12.5px;margin-top:14px}
+  .ai-sug b{color:var(--violet);display:flex;align-items:center;gap:6px;margin-bottom:5px}
+
+  /* charts */
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .bar-row{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:13px}
+  .bar-row .lab{width:120px;color:var(--muted)}
+  .bar-track{flex:1;background:var(--bg);border-radius:6px;height:12px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:6px}
+  .bar-row .val{width:54px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+
+  /* report builder */
+  .report-grid{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px}
+  .field input,.field select{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-family:inherit;font-size:13px}
+  .check{display:flex;align-items:center;gap:9px;padding:7px 0;font-size:13px}
+  .check input[type=checkbox]{width:16px;height:16px;flex:none;margin:0;accent-color:var(--li-blue)}
+  .field input[type=checkbox]{width:16px}
+  .doc{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);min-height:600px;overflow:hidden}
+  .doc .head{background:linear-gradient(135deg,#0a66c2,#004182);color:#fff;padding:26px 30px}
+  .doc .head h2{margin:0 0 4px;font-size:22px}
+  .doc .head .m{opacity:.85;font-size:13px}
+  .doc .sec{padding:22px 30px;border-bottom:1px solid var(--line)}
+  .doc .sec h4{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--li-blue-dark)}
+  .doc .reco{display:flex;gap:10px;padding:9px 0}
+  .doc .reco .n{width:22px;height:22px;border-radius:50%;background:var(--li-blue-soft);color:var(--li-blue-dark);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;font-size:12px}
+  .mini-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .mini-kpi .b{background:var(--bg);border-radius:8px;padding:12px}
+  .mini-kpi .b .v{font-size:20px;font-weight:800}
+  .mini-kpi .b .k{font-size:11px;color:var(--muted);font-weight:600}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#1d2226;color:#fff;padding:12px 20px;border-radius:24px;font-weight:600;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;transition:.3s;z-index:80;display:flex;align-items:center;gap:9px}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .section-head{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+  .section-head h2{margin:0;font-size:16px}
+  .pages-grid{grid-template-columns:repeat(3,1fr)}
+  .page-card{padding:18px;display:flex;flex-direction:column;gap:4px}
+  .page-card .top{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  .page-card .pp{width:46px;height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px}
+  .page-card .nm{font-weight:700;font-size:15px}
+  .page-card .urn{font-family:ui-monospace,monospace;font-size:11px;color:var(--muted)}
+  .page-card .stat{display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;color:var(--muted)}
+  .page-card .stat b{color:var(--ink)}
+  .auth-ok{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--green);background:var(--green-soft);padding:3px 9px;border-radius:20px}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="login">
+  <div class="login-card">
+    <div class="logo"><span class="mark">◎</span> A Bigger Circle</div>
+    <p>Social Engagement Hub for agency-managed LinkedIn Pages</p>
+
+    <form onsubmit="submitLogin(event)" autocomplete="on">
+      <div class="login-field">
+        <label>Work email</label>
+        <input id="loginUser" type="text" placeholder="you@abiggercircle.com" value="reviewer@abiggercircle.com" />
+      </div>
+      <div class="login-field">
+        <label>Password</label>
+        <input id="loginPass" type="password" placeholder="••••••••••••" value="LinkedInReview2026" />
+      </div>
+      <div id="loginErr" class="login-err hidden">Incorrect email or password.</div>
+      <button type="submit" class="li-btn" style="margin-top:4px">Sign in</button>
+    </form>
+
+    <div class="or-divider"><span>or</span></div>
+    <button class="li-btn ghost" onclick="startOAuth()"><span class="in-badge li">in</span> Sign in with LinkedIn</button>
+
+    <div class="scopes">
+      <b>Requested permissions (OAuth 2.0 scopes)</b>
+      <code>r_organization_social — read comments & reactions</code>
+      <code>w_organization_social — reply to comments</code>
+      <code>r_organization_admin — read Page analytics</code>
+      <code>rw_organization_admin — manage authorized Pages</code>
+    </div>
+    <div class="fineprint">Access limited to LinkedIn Pages where the client has granted authorization.</div>
+  </div>
+</div>
+
+<!-- OAuth consent modal -->
+<div id="consent" class="modal-back hidden">
+  <div class="consent">
+    <div class="top"><span class="in-badge" style="background:#fff;color:#0a66c2">in</span> LinkedIn — Authorize A Bigger Circle</div>
+    <div class="body">
+      <p style="margin:0 0 8px"><b>A Bigger Circle — Social Engagement Hub</b> is requesting access to your authorized Company Pages.</p>
+      <div class="perm"><span class="tick">✓</span><div>Read posts, comments, likes and reactions<br><small>Community Management API · socialActions</small></div></div>
+      <div class="perm"><span class="tick">✓</span><div>Read Page and post analytics<br><small>Community Management API · organizationalEntityShareStatistics</small></div></div>
+      <div class="perm"><span class="tick">✓</span><div>Post replies to comments on managed Pages<br><small>Community Management API · socialActions/comments</small></div></div>
+      <p style="margin:12px 0 0;color:var(--muted);font-size:12px">You can revoke access at any time in your LinkedIn settings.</p>
+    </div>
+    <div class="foot">
+      <button class="btn full" onclick="closeConsent()">Cancel</button>
+      <button class="btn primary full" onclick="finishOAuth()">Allow access</button>
+    </div>
+  </div>
+</div>
+
+<!-- Syncing overlay -->
+<div id="syncing" class="modal-back hidden" style="background:rgba(10,40,80,.85)">
+  <div style="background:#0d1b2a;width:440px;max-width:92vw;border-radius:12px;padding:24px 26px;box-shadow:0 20px 60px rgba(0,0,0,.5);font-family:ui-monospace,SFMono-Regular,Menlo,monospace">
+    <div style="color:#cfe3ff;font-weight:700;font-size:14px;margin-bottom:16px;display:flex;align-items:center;gap:9px">
+      <span class="in-badge" style="background:#1f6feb;color:#fff">in</span> Connecting to Community Management API…
+    </div>
+    <div id="syncRows"></div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" class="hidden">
+  <aside class="side">
+    <div class="logo"><span class="mark">◎</span> A Bigger Circle</div>
+    <nav class="nav">
+      <div class="label">Workspace</div>
+      <button data-view="pages" onclick="go('pages')"><span class="ic">🏢</span> Client Pages</button>
+      <div class="label">Use cases</div>
+      <button data-view="inbox" onclick="go('inbox')"><span class="ic">💬</span> Community Inbox</button>
+      <button data-view="analytics" onclick="go('analytics')"><span class="ic">📊</span> Page Analytics</button>
+      <button data-view="reports" onclick="go('reports')"><span class="ic">📄</span> Reporting</button>
+    </nav>
+    <div class="spacer"></div>
+    <div class="acct"><div class="avatar">SK</div><div><div style="font-weight:700">Sanne Koster</div><div style="color:var(--muted);font-size:12px">Community Manager</div></div></div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h1 id="pageTitle">Client Pages</h1>
+        <div class="sub" id="pageSub">Authorized LinkedIn Pages under management</div>
+      </div>
+      <div class="right">
+        <div class="page-pick" id="topPicker">
+          <span class="pp" id="ppMark">N</span>
+          <select id="pageSelect" onchange="switchPage(this.value)"></select>
+        </div>
+        <div class="live"><span class="dot"></span> Live sync</div>
+      </div>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== MOCK DATA ===================== */
+const PAGES = [
+  {id:"nordwell", name:"Nordwell Outdoor", urn:"urn:li:organization:8471203", color:"#0a766b", followers:48210, fGrow:2.4,
+   posts:142, comments:386, sentiment:{pos:62,neu:24,q:9,neg:5}},
+  {id:"lumen", name:"Lumen Health", urn:"urn:li:organization:6620914", color:"#1f6feb", followers:92840, fGrow:3.1,
+   posts:208, comments:612, sentiment:{pos:54,neu:27,q:14,neg:5}},
+  {id:"vantix", name:"Vantix Software", urn:"urn:li:organization:7741560", color:"#5b3fb5", followers:67450, fGrow:1.8,
+   posts:176, comments:498, sentiment:{pos:48,neu:31,q:16,neg:5}},
+  {id:"greenroute", name:"GreenRoute Logistics", urn:"urn:li:organization:5530287", color:"#057642", followers:31120, fGrow:4.0,
+   posts:98, comments:241, sentiment:{pos:58,neu:28,q:8,neg:6}},
+];
+
+const AUTHORS = ["Maya Jensen","Tom de Vries","Priya Nair","Lukas Berg","Femke Bakker","Chris Owusu","Sofia Rossi","Daan Visser","Hana Park","Ivan Petrov","Noa Smit","Ahmed Saleh"];
+const AVCOL = ["#0a66c2","#5b3fb5","#057642","#b42318","#9a6700","#0a766b","#c2410c","#4338ca"];
+
+const POST_TITLES = {
+  nordwell:["Our new Aurora 3 tent just dropped — built for shoulder-season storms ❄️","Behind the seams: how we test waterproofing to 20,000mm","Meet the trail crew restoring 40km of alpine path this summer","Spring sale is live: 25% off all insulated layers","Field notes: 5 mistakes first-time winter campers make"],
+  lumen:["Introducing 24/7 virtual care for the whole family","How we cut average appointment wait times by 38%","Webinar replay: managing chronic conditions from home","We're hiring nurse practitioners across 3 regions","Patient story: Maria's journey back to the trail"],
+  vantix:["Vantix 4.0 ships native AI workflows — here's what changed","Why we rebuilt our sync engine from scratch","Join our live demo: automation for finance teams","Customer spotlight: how Brightpay saved 1,200 hours/yr","We raised Series B to accelerate our roadmap"],
+  greenroute:["Our electric fleet just hit 1 million zero-emission km","How route optimization cut client delivery costs 19%","We're now carbon-neutral certified across all hubs","Case study: same-day delivery for regional retail","Meet the dispatchers keeping 14 cities moving"],
+};
+
+const COMMENT_BANK = [
+  {t:"This looks incredible — finally a brand that gets cold-weather gear right. Pre-ordered!", s:"pos"},
+  {t:"Does this ship to Germany? And is the warranty valid in the EU?", s:"q"},
+  {t:"Bought one last season and the zipper broke after 3 trips. Pretty disappointed honestly.", s:"neg"},
+  {t:"Been following for a while, great to see the team behind the product 👏", s:"pos"},
+  {t:"What's the price point on this? Can't find it on the site.", s:"q"},
+  {t:"Saw the ad — clicked through but checkout kept failing on mobile.", s:"neg"},
+  {t:"Exactly what our team needed. The AI workflow feature is a game changer.", s:"pos"},
+  {t:"Is there an integration with Salesforce coming?", s:"q"},
+  {t:"Used this for a month, solid update overall.", s:"neu"},
+  {t:"Congrats to the whole team — well deserved! 🎉", s:"pos"},
+  {t:"How do you measure the emission savings exactly? Curious about the methodology.", s:"q"},
+  {t:"Wait times still feel long in my region tbh.", s:"neg"},
+  {t:"Sharing this with my network, super relevant.", s:"neu"},
+  {t:"We've been a customer for 2 years — this release is the best yet.", s:"pos"},
+  {t:"Will there be a webinar recording for those who missed it?", s:"q"},
+];
+
+function rand(a){return a[Math.floor(Math.random()*a.length)]}
+function ri(min,max){return Math.floor(Math.random()*(max-min+1))+min}
+
+// build posts + comments per page
+function buildPage(p){
+  const titles = POST_TITLES[p.id];
+  const posts = titles.map((t,i)=>{
+    const imp = ri(8000,52000);
+    const reactions = ri(120,1400);
+    const cmts = ri(8,46);
+    return {
+      urn:`urn:li:share:${ri(7100000000,7199999999)}`,
+      title:t, daysAgo: i*4+ri(1,3),
+      impressions:imp, reactions, comments:cmts,
+      shares:ri(4,60), clicks:ri(80,900),
+      er: +(((reactions+cmts)/imp)*100).toFixed(2),
+      campaign: i%2===0 ? rand(["Spring Always-On","Brand Awareness Q2","Product Launch","Recruitment","Thought Leadership"]) : null
+    };
+  });
+  // engagement items (comments/reactions across posts)
+  const items=[];
+  let id=0;
+  posts.forEach(post=>{
+    const n = ri(2,4);
+    for(let k=0;k<n;k++){
+      const c = rand(COMMENT_BANK);
+      items.push({
+        id:id++, author:rand(AUTHORS), color:rand(AVCOL),
+        text:c.t, sentiment:c.s, type:"comment",
+        postTitle:post.title, postUrn:post.urn,
+        hrs: ri(1,72), likes: ri(0,34), replies: ri(0,6),
+        reviewed:false, isLead: c.s==="q" && Math.random()<0.5
+      });
+    }
+  });
+  items.sort((a,b)=>a.hrs-b.hrs);
+  return {...p, _posts:posts, _items:items};
+}
+
+let DB = PAGES.map(buildPage);
+let current = DB[0];
+let inboxFilter = "all";
+
+/* ===================== LOGIN ===================== */
+const TEST_CREDS={user:"reviewer@abiggercircle.com",pass:"LinkedInReview2026"};
+function submitLogin(e){
+  e.preventDefault();
+  const u=document.getElementById('loginUser').value.trim().toLowerCase();
+  const p=document.getElementById('loginPass').value;
+  if(u===TEST_CREDS.user && p===TEST_CREDS.pass){
+    document.getElementById('loginErr').classList.add('hidden');
+    enterApp();
+  } else {
+    document.getElementById('loginErr').classList.remove('hidden');
+  }
+}
+
+/* ===================== OAUTH FLOW ===================== */
+function startOAuth(){ document.getElementById('consent').classList.remove('hidden'); }
+function closeConsent(){ document.getElementById('consent').classList.add('hidden'); }
+const SYNC_CALLS=[
+  ["GET","/rest/me","authenticated member"],
+  ["GET","/rest/organizationAcls?q=roleAssignee","4 authorized Pages"],
+  ["GET","/rest/socialActions/{shareUrn}/comments","1,737 comments"],
+  ["GET","/rest/organizationalEntityShareStatistics","share statistics"],
+  ["GET","/rest/organizationPageStatistics","page statistics"],
+];
+function finishOAuth(){ closeConsent(); enterApp(); }
+
+function enterApp(){
+  document.getElementById('login').style.display='none';
+  const sync=document.getElementById('syncing');
+  const rows=document.getElementById('syncRows');
+  sync.classList.remove('hidden');
+  rows.innerHTML = SYNC_CALLS.map((c,i)=>`
+    <div id="sr${i}" style="display:flex;align-items:center;gap:9px;padding:6px 0;font-size:12px;color:#7c8aa0;opacity:.4;transition:.2s">
+      <span class="sp" style="width:13px;display:inline-block">•</span>
+      <span style="color:#1f6feb;font-weight:700;min-width:34px">${c[0]}</span>
+      <span style="color:#cfe3ff;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c[1]}</span>
+      <span class="st" style="color:#7c8aa0">…</span>
+    </div>`).join('');
+  let i=0;
+  const step=()=>{
+    if(i>0){const prev=document.getElementById('sr'+(i-1));prev.querySelector('.sp').textContent='✓';prev.querySelector('.st').innerHTML='<span style="color:#7fe0a8;font-weight:700">200 OK</span> · '+SYNC_CALLS[i-1][2];}
+    if(i<SYNC_CALLS.length){const r=document.getElementById('sr'+i);r.style.opacity='1';r.querySelector('.sp').textContent='⟳';r.querySelector('.st').textContent='fetching…';i++;setTimeout(step,360);}
+    else{setTimeout(()=>{
+        sync.classList.add('hidden');
+        document.getElementById('app').classList.remove('hidden');
+        initPicker(); go('pages');
+      },420);}
+  };
+  step();
+}
+
+/* ===================== SHELL ===================== */
+function initPicker(){
+  const sel = document.getElementById('pageSelect');
+  sel.innerHTML = DB.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+  sel.value = current.id;
+  updatePickerMark();
+}
+function updatePickerMark(){
+  const m = document.getElementById('ppMark');
+  m.textContent = current.name[0];
+  m.style.background = current.color;
+}
+function switchPage(id){
+  current = DB.find(p=>p.id===id);
+  updatePickerMark();
+  go(currentView);
+}
+
+const TITLES = {
+  pages:["Client Pages","Authorized LinkedIn Pages under management"],
+  inbox:["Community Inbox","Monitor comments, reactions & questions across managed Pages"],
+  analytics:["Page Analytics","Post & Page-level performance for authorized content"],
+  reports:["Reporting","Generate client-ready engagement & performance reports"],
+};
+let currentView="pages";
+function go(view){
+  currentView=view;
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active', b.dataset.view===view));
+  document.getElementById('pageTitle').textContent = TITLES[view][0];
+  document.getElementById('pageSub').textContent = TITLES[view][1];
+  document.getElementById('topPicker').style.visibility = view==='pages' ? 'hidden':'visible';
+  ({pages:renderPages,inbox:renderInbox,analytics:renderAnalytics,reports:renderReports})[view]();
+}
+
+function apiRibbon(verb,path,note){
+  return `<div class="api-src"><span class="verb">${verb}</span><span>${path}</span>
+    <span class="tag"><span class="dot"></span> Community Management API · ${note}</span></div>`;
+}
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+/* ===================== VIEW: CLIENT PAGES ===================== */
+function renderPages(){
+  const c=document.getElementById('content');
+  c.innerHTML = apiRibbon('GET','/rest/organizationAcls?q=roleAssignee&role=ADMINISTRATOR','authorized Pages')+
+  `<div class="section-head"><h2>Pages you're authorized to manage</h2>
+     <span style="margin-left:auto;color:var(--muted);font-size:12.5px">${DB.length} active client authorizations</span></div>
+   <div class="grid pages-grid">` +
+   DB.map(p=>`
+     <div class="card page-card">
+       <div class="top">
+         <div class="pp" style="background:${p.color}">${p.name[0]}</div>
+         <div><div class="nm">${p.name}</div><div class="urn">${p.urn}</div></div>
+       </div>
+       <span class="auth-ok">✓ Client authorized</span>
+       <div style="margin-top:10px">
+         <div class="stat"><span>Followers</span><b>${p.followers.toLocaleString()}</b></div>
+         <div class="stat"><span>Posts (90d)</span><b>${p.posts}</b></div>
+         <div class="stat"><span>Comments to review</span><b>${p._items.filter(i=>!i.reviewed).length}</b></div>
+       </div>
+       <button class="btn primary" style="margin-top:14px" onclick="switchPage('${p.id}');go('inbox')">Open workspace →</button>
+     </div>`).join('') + `</div>`;
+}
+
+/* ===================== VIEW: COMMUNITY INBOX ===================== */
+function renderInbox(){
+  const c=document.getElementById('content');
+  const items = current._items.filter(i=> inboxFilter==='all' ? true :
+      inboxFilter==='unreviewed' ? !i.reviewed : i.sentiment===inboxFilter);
+  const counts = {
+    all: current._items.length,
+    unreviewed: current._items.filter(i=>!i.reviewed).length,
+    pos: current._items.filter(i=>i.sentiment==='pos').length,
+    neg: current._items.filter(i=>i.sentiment==='neg').length,
+    q: current._items.filter(i=>i.sentiment==='q').length,
+  };
+  c.innerHTML = apiRibbon('GET',`/rest/socialActions/{shareUrn}/comments  ·  ${current.urn}`,'comments & reactions')+
+  `<div class="filters">
+    ${chip('all','All activity',counts.all)}
+    ${chip('unreviewed','Needs review',counts.unreviewed)}
+    ${chip('q','Questions',counts.q)}
+    ${chip('neg','Negative',counts.neg)}
+    ${chip('pos','Positive',counts.pos)}
+   </div>
+   <div class="inbox">
+     <div class="card" id="itemList">
+       ${items.map(it=>itemRow(it)).join('') || '<div class="pad" style="color:var(--muted)">No items match this filter.</div>'}
+     </div>
+     <div id="detailWrap"></div>
+   </div>`;
+  if(items.length) selectItem(items[0].id);
+}
+function chip(key,label,n){
+  return `<button class="chip ${inboxFilter===key?'on':''}" onclick="inboxFilter='${key}';renderInbox()">${label} · ${n}</button>`;
+}
+const SENT_LABEL={pos:["Positive","pos"],neg:["Negative","neg"],q:["Question","q"],neu:["Neutral","neu"]};
+function itemRow(it){
+  const [lab,cls]=SENT_LABEL[it.sentiment];
+  return `<div class="item ${it._sel?'sel':''}" data-id="${it.id}" onclick="selectItem(${it.id})">
+    <div class="av" style="background:${it.color}">${it.author.split(' ').map(x=>x[0]).join('')}</div>
+    <div style="flex:1;min-width:0">
+      <div><span class="who">${it.author}</span> <span class="meta">· ${it.hrs}h ago</span></div>
+      <div class="txt">${it.text}</div>
+      <div class="row2">
+        <span class="pill ${cls}">${lab}</span>
+        ${it.isLead?'<span class="pill lead">⚑ Potential lead</span>':''}
+        ${it.reviewed?'<span class="pill neu">✓ Reviewed</span>':''}
+        <span class="react">👍 ${it.likes} &nbsp; ↩ ${it.replies}</span>
+      </div>
+      <div class="meta" style="margin-top:6px">on: ${it.postTitle.slice(0,52)}${it.postTitle.length>52?'…':''}</div>
+    </div>
+  </div>`;
+}
+const REPLY_SUG={
+  pos:"Thanks so much for the kind words — we really appreciate your support! 🙌",
+  q:"Great question! Let me get you the details — sending you a quick DM now.",
+  neg:"We're sorry to hear that — this isn't the experience we want. Could you DM us your order number so we can make it right?",
+  neu:"Thanks for sharing! Let us know if you have any questions."
+};
+function selectItem(id){
+  current._items.forEach(i=>i._sel=(i.id===id));
+  document.querySelectorAll('.item').forEach(el=>el.classList.toggle('sel', +el.dataset.id===id));
+  const it=current._items.find(i=>i.id===id);
+  const [lab,cls]=SENT_LABEL[it.sentiment];
+  document.getElementById('detailWrap').innerHTML = `
+   <div class="card detail">
+     <div class="pad">
+       <div class="who">
+         <div class="av" style="width:44px;height:44px;background:${it.color}">${it.author.split(' ').map(x=>x[0]).join('')}</div>
+         <div><div class="big">${it.author}</div><div class="meta">Commented ${it.hrs}h ago · 👍 ${it.likes} likes</div></div>
+       </div>
+       <div style="margin:12px 0"><span class="pill ${cls}">${lab}</span> ${it.isLead?'<span class="pill lead">⚑ Potential lead</span>':''}</div>
+       <div style="font-size:14px">${it.text}</div>
+       <div class="onpost">On post: <b>${it.postTitle}</b><br><span style="font-family:ui-monospace,monospace">${it.postUrn}</span></div>
+
+       <div class="ai-sug">
+         <b>✨ Suggested reply</b>
+         ${REPLY_SUG[it.sentiment]}
+       </div>
+       <textarea id="replyBox" placeholder="Write a reply…">${REPLY_SUG[it.sentiment]}</textarea>
+       <div class="acts">
+         <button class="btn primary full" onclick="sendReply(${it.id})">Publish reply</button>
+         <button class="btn" onclick="markReviewed(${it.id})">${it.reviewed?'Reviewed ✓':'Mark reviewed'}</button>
+       </div>
+       <div class="acts">
+         <button class="btn full" onclick="toast('Flagged to client team · added to weekly digest')">⚑ Flag for client</button>
+         <button class="btn full" onclick="toast('Tagged as theme: Pricing / Availability')">🏷 Tag theme</button>
+       </div>
+     </div>
+   </div>`;
+}
+function sendReply(id){
+  toast('Reply published via POST /rest/socialActions/{commentUrn}/comments');
+  markReviewed(id,true);
+}
+function markReviewed(id,silent){
+  const it=current._items.find(i=>i.id===id); it.reviewed=true;
+  if(!silent) toast('Marked as reviewed');
+  renderInbox(); selectItem(id);
+}
+
+/* ===================== VIEW: ANALYTICS ===================== */
+function renderAnalytics(){
+  const c=document.getElementById('content');
+  const p=current;
+  const totImp=p._posts.reduce((a,x)=>a+x.impressions,0);
+  const totReact=p._posts.reduce((a,x)=>a+x.reactions,0);
+  const totCmt=p._posts.reduce((a,x)=>a+x.comments,0);
+  const er=((totReact+totCmt)/totImp*100).toFixed(2);
+  const topPosts=[...p._posts].sort((a,b)=>b.er-a.er);
+
+  c.innerHTML = apiRibbon('GET',`/rest/organizationalEntityShareStatistics?q=organizationalEntity&organizationalEntity=${current.urn}`,'post & page statistics')+
+  `<div class="grid kpis" style="margin-bottom:16px">
+    ${kpi('Impressions (90d)',fmt(totImp),'+'+(8+ri(0,9))+'.'+ri(0,9)+'%',true)}
+    ${kpi('Engagement rate',er+'%','+0.'+ri(2,8)+' pts',true)}
+    ${kpi('Reactions',fmt(totReact),'+'+ri(5,18)+'%',true)}
+    ${kpi('Comments',fmt(totCmt),'+'+ri(3,14)+'%',true)}
+    ${kpi('Follower growth',fmt(p.followers),'+'+p.fGrow+'%',true)}
+  </div>
+
+  <div class="grid two" style="margin-bottom:16px">
+    <div class="card">
+      <h3>Engagement over time <span class="muted">last 12 weeks · reactions + comments</span></h3>
+      <div class="pad">${lineChart(p)}</div>
+    </div>
+    <div class="card">
+      <h3>Audience sentiment <span class="muted">classified from comments</span></h3>
+      <div class="pad">${donut(p.sentiment)}</div>
+    </div>
+  </div>
+
+  <div class="grid two">
+    <div class="card">
+      <h3>Top performing posts <span class="muted">by engagement rate</span></h3>
+      <table>
+        <thead><tr><th>Post</th><th class="num">Impr.</th><th class="num">Reactions</th><th class="num">Comments</th><th class="num">ER</th></tr></thead>
+        <tbody>
+        ${topPosts.map(x=>`<tr>
+          <td><span class="post-t">${x.title}</span>${x.campaign?`<span class="pill lead" style="margin-top:4px">📣 ${x.campaign}</span>`:''}</td>
+          <td class="num">${fmt(x.impressions)}</td>
+          <td class="num">${fmt(x.reactions)}</td>
+          <td class="num">${x.comments}</td>
+          <td class="num"><b>${x.er}%</b></td>
+        </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Engagement by campaign <span class="muted">organic vs. sponsored</span></h3>
+      <div class="pad">${campaignBars(p)}</div>
+    </div>
+  </div>`;
+}
+function kpi(k,v,d,up){return `<div class="card kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="d ${up?'up':'down'}">${up?'▲':'▼'} ${d}</div></div>`;}
+function fmt(n){return n>=1000?(n/1000).toFixed(n>=10000?0:1)+'k':n;}
+
+function lineChart(p){
+  // deterministic-ish series from page
+  const seed=p.posts; const pts=12;
+  const vals=Array.from({length:pts},(_,i)=>{
+    const base=40+Math.sin((i+seed)/2)*18+ (i*3);
+    return Math.max(12, Math.round(base+ri(-8,9)));
+  });
+  const w=560,h=200,pad=24;
+  const max=Math.max(...vals)*1.15;
+  const x=i=>pad+i*((w-pad*2)/(pts-1));
+  const y=v=>h-pad-(v/max)*(h-pad*2);
+  const line=vals.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const area=`${line} L${x(pts-1)},${h-pad} L${pad},${h-pad} Z`;
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="200">
+    <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a66c2" stop-opacity=".25"/><stop offset="1" stop-color="#0a66c2" stop-opacity="0"/></linearGradient></defs>
+    ${[0,.25,.5,.75,1].map(f=>`<line x1="${pad}" x2="${w-pad}" y1="${pad+f*(h-pad*2)}" y2="${pad+f*(h-pad*2)}" stroke="#eef1f4"/>`).join('')}
+    <path d="${area}" fill="url(#g1)"/>
+    <path d="${line}" fill="none" stroke="#0a66c2" stroke-width="2.5" stroke-linejoin="round"/>
+    ${vals.map((v,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3" fill="#0a66c2"/>`).join('')}
+  </svg>`;
+}
+function donut(s){
+  const data=[["Positive",s.pos,"#057642"],["Neutral",s.neu,"#94a3b8"],["Questions",s.q,"#9a6700"],["Negative",s.neg,"#b42318"]];
+  const tot=data.reduce((a,x)=>a+x[1],0);
+  let acc=0; const R=70,C=90,sw=26;
+  const segs=data.map(d=>{
+    const frac=d[1]/tot; const len=2*Math.PI*R;
+    const seg=`<circle r="${R}" cx="${C}" cy="${C}" fill="none" stroke="${d[2]}" stroke-width="${sw}"
+      stroke-dasharray="${(frac*len).toFixed(1)} ${len}" stroke-dashoffset="${(-acc*len).toFixed(1)}" transform="rotate(-90 ${C} ${C})"/>`;
+    acc+=frac; return seg;
+  }).join('');
+  return `<div style="display:flex;align-items:center;gap:18px">
+    <svg viewBox="0 0 180 180" width="180" height="180">${segs}
+      <text x="90" y="86" text-anchor="middle" font-size="26" font-weight="800" fill="#1d2226">${s.pos}%</text>
+      <text x="90" y="106" text-anchor="middle" font-size="11" fill="#5e6b7a">positive</text></svg>
+    <div class="legend" style="flex-direction:column;gap:8px">
+      ${data.map(d=>`<span><i style="background:${d[2]}"></i> ${d[0]} · ${d[1]}%</span>`).join('')}
+    </div></div>`;
+}
+function campaignBars(p){
+  const rows=[["Spring Always-On (sponsored)",ri(60,95),"#0a66c2"],["Product Launch (sponsored)",ri(55,90),"#5b3fb5"],
+    ["Thought Leadership (organic)",ri(40,75),"#057642"],["Recruitment (organic)",ri(30,60),"#9a6700"],["Brand Awareness (sponsored)",ri(35,70),"#1f6feb"]];
+  const max=Math.max(...rows.map(r=>r[1]));
+  return rows.map(r=>`<div class="bar-row"><span class="lab">${r[0]}</span>
+     <div class="bar-track"><div class="bar-fill" style="width:${(r[1]/max*100)}%;background:${r[2]}"></div></div>
+     <span class="val">${(r[1]/10).toFixed(1)}%</span></div>`).join('');
+}
+
+/* ===================== VIEW: REPORTS ===================== */
+function renderReports(){
+  const c=document.getElementById('content');
+  c.innerHTML = apiRibbon('GET','/rest/organizationPageStatistics + organizationalEntityShareStatistics','aggregated reporting')+
+  `<div class="report-grid">
+    <div class="card pad">
+      <h3 style="padding:0 0 12px;border:none;margin-bottom:6px">Report settings</h3>
+      <div class="field"><label>Client Page</label>
+        <select id="rPage">${DB.map(p=>`<option value="${p.id}" ${p.id===current.id?'selected':''}>${p.name}</option>`).join('')}</select></div>
+      <div class="field"><label>Date range</label>
+        <select><option>Last 30 days</option><option selected>Last 90 days</option><option>This quarter</option></select></div>
+      <div class="field"><label>Include sections</label>
+        <div class="check"><input type="checkbox" checked> Performance summary</div>
+        <div class="check"><input type="checkbox" checked> Top posts</div>
+        <div class="check"><input type="checkbox" checked> Sentiment & themes</div>
+        <div class="check"><input type="checkbox" checked> Campaign breakdown</div>
+        <div class="check"><input type="checkbox" checked> Recommendations</div>
+      </div>
+      <button class="btn primary" style="width:100%" onclick="genReport()">Generate report</button>
+      <button class="btn" style="width:100%;margin-top:8px" onclick="toast('Exported report.pdf to client folder')">⬇ Export PDF</button>
+      <button class="btn" style="width:100%;margin-top:8px" onclick="toast('Exported engagement-data.csv')">⬇ Export CSV</button>
+    </div>
+    <div id="docWrap">${reportDoc(current)}</div>
+  </div>`;
+}
+function genReport(){
+  const id=document.getElementById('rPage').value;
+  document.getElementById('docWrap').innerHTML = reportDoc(DB.find(p=>p.id===id));
+  toast('Report generated from live API data');
+}
+function reportDoc(p){
+  const totImp=p._posts.reduce((a,x)=>a+x.impressions,0);
+  const totReact=p._posts.reduce((a,x)=>a+x.reactions,0);
+  const totCmt=p._posts.reduce((a,x)=>a+x.comments,0);
+  const er=((totReact+totCmt)/totImp*100).toFixed(2);
+  const top=[...p._posts].sort((a,b)=>b.er-a.er).slice(0,3);
+  return `<div class="doc">
+    <div class="head"><h2>${p.name}</h2><div class="m">LinkedIn Page Engagement Report · Last 90 days · Prepared by A Bigger Circle</div></div>
+    <div class="sec"><h4>Performance summary</h4>
+      <div class="mini-kpi">
+        <div class="b"><div class="v">${fmt(totImp)}</div><div class="k">Impressions</div></div>
+        <div class="b"><div class="v">${er}%</div><div class="k">Engagement rate</div></div>
+        <div class="b"><div class="v">${fmt(totReact)}</div><div class="k">Reactions</div></div>
+        <div class="b"><div class="v">${totCmt}</div><div class="k">Comments</div></div>
+      </div>
+    </div>
+    <div class="sec"><h4>Sentiment & themes</h4>
+      <p style="margin:0 0 8px;color:var(--muted)">${p.sentiment.pos}% positive · ${p.sentiment.q}% questions · ${p.sentiment.neg}% negative</p>
+      <p style="margin:0">Recurring themes: <b>pricing & availability</b>, <b>shipping/EU delivery</b>, and <b>product durability</b>. Questions about availability spiked around sponsored launch content.</p>
+    </div>
+    <div class="sec"><h4>Top posts</h4>
+      ${top.map((x,i)=>`<div class="reco"><div class="n">${i+1}</div><div><b>${x.title}</b><br><small style="color:var(--muted)">${fmt(x.impressions)} impressions · ${x.er}% ER ${x.campaign?'· 📣 '+x.campaign:''}</small></div></div>`).join('')}
+    </div>
+    <div class="sec"><h4>Recommendations</h4>
+      <div class="reco"><div class="n">1</div><div>Double down on behind-the-scenes / team content — it drove the highest engagement rate this period.</div></div>
+      <div class="reco"><div class="n">2</div><div>Add an EU shipping FAQ to launch creative — availability questions were the #1 comment theme.</div></div>
+      <div class="reco"><div class="n">3</div><div>Reallocate spend toward the "Spring Always-On" sponsored set; it outperformed brand awareness on engagement.</div></div>
+    </div>
+  </div>`;
+}
+</script>
+</body>
+</html>
